@@ -1,0 +1,142 @@
+# Kế hoạch: TBAgri website — Bước 1 Frontend
+
+## Bối cảnh
+File thiết kế `TBAgri_website_landingpage_view_compressed.pdf` là **một ảnh landing page dài** (2500×14883 pt, 1 trang, tiếng Tây Ban Nha). Có 4 ghi chú đỏ của designer:
+- "HÌNH BÔNG HOA + TEXT": hình hoa trang trí và chữ là hai lớp riêng.
+- "HÌNH VÒNG TRÒN": vòng chu trình 12 bước.
+- "6 HÌNH RIÊNG LẺ": stepper Grupo de productos có 6 ảnh.
+- "5 HÌNH RIÊNG LẺ": stepper Semillas e insumos có 5 ảnh.
+
+Mục tiêu: dựng frontend cho `D:\Claude Projects\TBAgri-web-Training` (repo `haidongkixot/tbagri-web-black`, mới `git init`, chưa commit).
+
+Quyết định đã chốt với người dùng:
+- **Dựng mới hoàn toàn từ PDF.** Không dùng code hay tài nguyên của `D:\Claude Projects\tbagri`.
+- **Phạm vi:** landing page + các trang con cơ bản.
+- **Ngôn ngữ:** ES (mặc định) + EN.
+- **Ảnh:** cắt tạm từ PDF; thay bằng file gốc khi designer gửi.
+- **Chạy local**, chưa deploy. Commit/push chỉ khi người dùng đồng ý.
+
+## Công nghệ
+- **Next.js 16** (App Router) + **React 19** + **TypeScript strict** + **Tailwind CSS v4**. Khởi tạo bằng `create-next-app` trong thư mục hiện có; giữ `.gitignore` đã tạo.
+- **Font** qua `next/font/google`:
+  - Tiêu đề: serif đậm, giống **Lora** (DEL CAMPO AL MERCADO, SOLUCIÓN INTEGRAL…).
+  - Chữ thường: **Montserrat**.
+  - So lại với PDF khi dựng hero; nếu lệch thì báo trước khi đổi.
+- **i18n không cần thư viện:**
+  - Route `src/app/[locale]/`; `src/proxy.ts` chuyển `/` sang `/es` hoặc `/en`.
+  - Chuỗi nội dung đặt trong `src/content/es.ts` và `src/content/en.ts`, cùng kiểu `src/content/types.ts`.
+  - Bản EN tạm dịch bằng máy, đánh dấu để người dùng duyệt.
+- **Không thêm thư viện** carousel/animation. Carousel, stepper, tabs và accordion tự viết (client component nhỏ, dùng được bằng bàn phím, có ARIA).
+
+## Token thiết kế
+Màu lấy mẫu từ PDF bằng script (đặt trong `@theme` ở `src/app/globals.css`):
+- navy: tiêu đề, menu.
+- green: nút, footer, dải nền.
+- green-pale: nền các section Productos và Mecanización.
+- mint: thẻ Digital.
+- sky: nền xanh nhạt.
+- ink: chữ thân bài.
+
+Bo góc: ảnh có 1 góc bo lớn (kiểu "lá"), thẻ bo ~24px, nút ~8px.
+Khung nội dung: ~1110px tại thiết kế 1500px (đo chính xác khi cắt).
+
+## Tài nguyên ảnh (cắt từ PDF)
+Script `scripts/extract-assets.py` (PyMuPDF, đã có trên máy):
+- Render vùng theo toạ độ, ở độ phân giải gốc, ra `public/images/*.webp|png`.
+- Bảng toạ độ nằm ngay trong script để cắt lại được.
+
+Danh sách cần cắt:
+- logo TBAgri (màu và trắng)
+- cờ US/ES
+- hero: nền trời + ruộng + máy gặt, và cụm 6 ảnh tròn (cắt riêng phần không có chữ)
+- 3 ảnh đối tượng (agricultores, autoridades, empresas) + 3 icon
+- logo bông lúa "Un solo socio"
+- hoa trang trí (rosette)
+- 12 icon chu trình
+- 3 ảnh Filosofía
+- 6 icon Modelo de servicio + ảnh bao bì sản phẩm trên nền ruộng
+- ảnh 1/6 Productos, ảnh 1/5 Semillas
+- 3 ảnh máy móc
+- 8 hình minh hoạ postcosecha
+- ảnh sấy + nền ruộng/drone
+- nền cỏ xanh + ảnh nông dân Digital + 4 icon
+- nền trời/ruộng Beneficio
+- bông lúa footer
+
+**Giới hạn:**
+- PDF chỉ có ảnh 1/6 và 1/5 của hai stepper. Các ảnh còn lại dùng lại ảnh 1 làm placeholder, ghi rõ trong `docs/assets-todo.md`.
+- Cũng không có ảnh "Seguimiento" đầy đủ, nên chỉ cắt phần đang thấy.
+- Chữ không để trong ảnh. Riêng vòng chu trình 12 bước dựng bằng **SVG**: 12 ô, chữ thật (dịch được), icon cắt riêng.
+
+## Cấu trúc
+```
+src/app/[locale]/layout.tsx      Header + Footer, lang, metadata
+src/app/[locale]/page.tsx        landing (13 section)
+src/app/[locale]/productos/      trang con
+src/app/[locale]/tiendas/
+src/app/[locale]/contacto/
+src/components/layout/           Header (menu + cờ đổi ngôn ngữ + menu mobile), Footer
+src/components/sections/         Hero, Intro, SolucionIntegral (CycleWheel), Filosofia,
+                                 ModeloServicio, GrupoProductos, SemillasInsumos,
+                                 Mecanizacion, Postcosecha, Digital, Beneficio, Invitacion
+src/components/ui/               Carousel, Stepper, Tabs, Accordion, Button, SectionTitle
+src/content/                     types.ts, es.ts, en.ts, getContent(locale)
+```
+
+**Section landing** (theo thứ tự trong PDF):
+1. **Header:** logo, menu Inicio (sửa lỗi "Incio" trong thiết kế), Introducción (#intro), Productos, Nuestras tiendas, Contacto, cờ đổi ngôn ngữ. Sticky; dưới 1024px dùng menu mobile.
+2. **Hero:** tiêu đề 2 dòng serif; cụm ảnh tròn quanh bông lúa.
+3. **Intro:**
+   - Rosette + câu "TBAgri es un socio estratégico…" và 2 đoạn mô tả.
+   - 3 thẻ đối tượng.
+   - Dải "UN SOLO SOCIO – SOLUCIONES COMPLETAS" trên nền xanh.
+4. **Solución integral:** vòng 12 bước SVG và nút "Contáctanos".
+5. **Filosofía de implementación:** carousel 3 ảnh có nhãn (Capacitación, Orientación, Seguimiento), nút ‹ ›.
+6. **Modelo de servicio:** 6 icon và ảnh bao bì sản phẩm.
+7. **Grupo de productos y servicios:** stepper 6 bước (ảnh + tiêu đề + mô tả) và nút CTA.
+8. **Semillas e insumos:** stepper 5 bước, ảnh bên phải.
+9. **Mecanización agrícola:** carousel 3 thẻ, mũi tên 2 bên, nút CTA. Sửa lỗi chính tả "EQUITTTPOS", "mecá nico".
+10. **Procesamiento postcosecha:**
+    - Sơ đồ 8 bước hình chữ U với mũi tên đứt nét.
+    - Tabs: secado, empaque, molienda, almacenes. Chỉ "Secado" có nội dung trong PDF; 3 tab còn lại dùng nội dung tạm.
+11. **Digital:** tiêu đề, 4 thẻ có icon, ảnh nông dân.
+12. **Beneficio y contacto:**
+    - Accordion 4 mục. PDF lặp "PARA LAS AUTORIDADES" 3 lần, nên tạm đặt: Autoridades, Cooperativas, Empresas — **cần người dùng xác nhận**.
+    - Kèm khối **Invitación a colaborar** + nút "Contáctenos ahora".
+13. **Footer:** logo trắng, tên công ty, WhatsApp/Facebook, địa chỉ / email / điện thoại, cột "About TBAgri", ©.
+
+**Trang con** dùng lại style và section của landing:
+- `/productos`: Grupo de productos, Semillas, Mecanización, Postcosecha.
+- `/tiendas`: danh sách cửa hàng dạng thẻ. Dữ liệu tạm 1 địa chỉ La Habana trong footer, **chờ dữ liệu thật**.
+- `/contacto`: thông tin liên hệ + form UI (họ tên, email, điện thoại, đơn vị, nội dung).
+  - Kiểm tra dữ liệu ở client.
+  - Bước 1 **chưa có backend**: nút gửi hiển thị thông báo "sẽ kết nối ở bước 2".
+- Các nút "Contáctenos…" trỏ về `/contacto`.
+
+**Responsive:**
+- ≥1024px bám thiết kế.
+- Dưới 1024px xếp một cột: carousel vuốt được, vòng 12 bước thu nhỏ hoặc thành lưới 2 cột, chữ ≥15px, vùng bấm ≥44px.
+
+## Thứ tự làm
+1. Khởi tạo Next.js + Tailwind, token màu, font, layout, i18n, proxy. Chạy `npm run typecheck`.
+2. Script cắt ảnh từ PDF + lấy mẫu màu. Xem lại các ảnh đã cắt.
+3. Header, Footer.
+4. Các section 2→12, mỗi section xong là so với ảnh PDF tương ứng.
+5. Trang con productos / tiendas / contacto.
+6. Responsive 390px + kiểm tra bàn phím.
+7. `npm run lint`, `npm run typecheck`, `npm run build`. **Phải dừng dev server trước khi build.**
+
+## Kiểm chứng
+- `npm run dev` → mở http://localhost:3000 trong trình duyệt tích hợp:
+  - Chụp từng section ở bề rộng 1500px, đặt cạnh ảnh cắt tương ứng từ PDF để so bố cục, màu, khoảng cách.
+  - Chụp lại ở 390px.
+- Thử `/es` ↔ `/en` bằng cờ; thử Tab/Enter/mũi tên trên carousel, stepper, tabs, accordion.
+- `npm run build` thành công (sau khi dừng dev).
+- **Lưu ý:** máy còn rất ít RAM trống (~0,5 GB). Nên đóng bớt ứng dụng trước khi chạy dev/build.
+
+## Việc cần người dùng xác nhận sau Bước 1
+- Tiêu đề 3 mục accordion bị lặp.
+- Ảnh 2–6 và 2–5 của hai stepper, cùng 3 tab postcosecha.
+- Danh sách cửa hàng.
+- Bản dịch EN.
+- Có commit/push lên `tbagri-web-black` hay không, và dùng nhánh nào.
