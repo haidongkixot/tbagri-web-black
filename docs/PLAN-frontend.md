@@ -7,7 +7,7 @@ File thiết kế `TBAgri_website_landingpage_view_compressed.pdf` là **một �
 - "6 HÌNH RIÊNG LẺ": stepper Grupo de productos có 6 ảnh.
 - "5 HÌNH RIÊNG LẺ": stepper Semillas e insumos có 5 ảnh.
 
-Mục tiêu: dựng frontend cho `D:\Claude Projects\TBAgri-web-Training` (repo `haidongkixot/tbagri-web-black`, mới `git init`, chưa commit).
+Mục tiêu: dựng frontend cho `D:\Claude Projects\TBAgri-web-Training` (repo `haidongkixot/tbagri-web-black`, nhánh `develop`).
 
 Quyết định đã chốt với người dùng:
 - **Dựng mới hoàn toàn từ PDF.** Không dùng code hay tài nguyên của `D:\Claude Projects\tbagri`.
@@ -39,6 +39,47 @@ Màu lấy mẫu từ PDF bằng script (đặt trong `@theme` ở `src/app/glob
 
 Bo góc: ảnh có 1 góc bo lớn (kiểu "lá"), thẻ bo ~24px, nút ~8px.
 Khung nội dung: ~1110px tại thiết kế 1500px (đo chính xác khi cắt).
+
+## Hiệu ứng tương tác: tập trung & CTA
+Mục tiêu: người xem tập trung vào phần đang hiển thị, không bị sao nhãng, và dễ bấm call-to-action. Bố cục, màu, chữ và ảnh vẫn theo PDF.
+
+**Skill dùng trong quy trình** (thay cho taste-skill, đã bỏ):
+- `design:design-handoff`: spec trạng thái tương tác ở `docs/specs/interactions.md`.
+- `design:ux-copy`: chữ CTA ES/EN ở `docs/specs/cta-copy.md`.
+- `frontend-design`: thứ bậc thị giác, độ nổi của CTA khi dựng từng section.
+
+**Nguyên tắc "tập trung":**
+- Chỉ một thứ chuyển động trong khung nhìn tại một thời điểm.
+- Không carousel tự chạy, không parallax, không fade-in hàng loạt khi cuộn.
+- Hero vào trang một lần (~1s): tiêu đề nhô lên từng dòng, ảnh thu từ scale 1.05 về 1. Sau đó đứng yên.
+- Menu đánh dấu mục ứng với section đang xem (scroll-spy bằng IntersectionObserver, thuộc tính `data-nav`).
+- Thẻ và ảnh chỉ phản hồi khi trỏ chuột: thẻ nâng 2px, ảnh zoom 1.03 trong khung.
+
+**Nguyên tắc "CTA dễ bấm":**
+- Một kiểu nút chính (xanh lá) và một nút phụ (navy).
+- Nút cao ≥44px, nhấn thì lún 1px, có focus ring xanh 2px.
+- Header (≥1024px) luôn có nút "Contáctanos".
+- Mobile có thanh CTA cố định ở đáy:
+  - chỉ hiện khi đã cuộn qua màn hình đầu;
+  - ẩn khi có CTA khác (`data-cta`) đang hiện trên màn hình.
+- Form `/contacto` báo lỗi ngay dưới từng trường và đưa focus về trường lỗi đầu tiên.
+
+**Token:**
+- Thời lượng: `--m-in` 150ms, `--m-out` 120ms, `--m-press` 90ms, `--m-panel` 200ms, `--m-slide` 240ms, `--m-image` 600/400ms.
+- Easing: ease-out `cubic-bezier(.2,.8,.2,1)`; lúc vào trang dùng `cubic-bezier(.22,1,.36,1)`. Không bounce.
+- Chỉ animate `transform`, `opacity` và màu.
+
+**Thành phần bấm:**
+- Carousel (Filosofía, Mecanización): dùng scroll-snap, chỉ chuyển khi bấm, vuốt hoặc phím mũi tên.
+- Stepper: crossfade ≤200ms trong khung cố định.
+- Tabs Postcosecha: vạch chỉ báo trượt 240ms.
+- Accordion: mở/đóng ngay, nội dung fade; không animate chiều cao.
+
+**Giảm chuyển động** (`prefers-reduced-motion`): mọi animation và transition gần như tức thì, không nội dung nào bị ẩn.
+
+**Hai hiệu ứng điểm nhấn** (câu Intro sáng dần từng từ, ảnh nông dân "rửa phim"):
+- **Chưa làm**, chờ người dùng quyết định.
+- Demo vẫn để ở máy local trong `_demo/`. Không commit vì có ảnh khách hàng.
 
 ## Tài nguyên ảnh (cắt từ PDF)
 Script `scripts/extract-assets.py` (PyMuPDF, đã có trên máy):
@@ -120,17 +161,25 @@ src/content/                     types.ts, es.ts, en.ts, getContent(locale)
 ## Thứ tự làm
 1. Khởi tạo Next.js + Tailwind, token màu, font, layout, i18n, proxy. Chạy `npm run typecheck`.
 2. Script cắt ảnh từ PDF + lấy mẫu màu. Xem lại các ảnh đã cắt.
-3. Header, Footer.
-4. Các section 2→12, mỗi section xong là so với ảnh PDF tương ứng.
-5. Trang con productos / tiendas / contacto.
-6. Responsive 390px + kiểm tra bàn phím.
-7. `npm run lint`, `npm run typecheck`, `npm run build`. **Phải dừng dev server trước khi build.**
+3. Spec tương tác (`docs/specs/interactions.md`, design-handoff) và chữ CTA (`docs/specs/cta-copy.md`, ux-copy). Lớp chuyển động/CTA trong `globals.css`: token, hover/press, focus, reduced-motion, utility `.m-card`, `.m-zoom`, `.m-link`.
+4. Header, Footer.
+5. Các section 2→12 (dùng skill `frontend-design`): mỗi section xong thì so với ảnh PDF tương ứng và thử hover/bàn phím.
+6. Hero entrance, scroll-spy menu, thanh CTA mobile.
+7. Trang con productos / tiendas / contacto.
+8. Responsive 390px + kiểm tra bàn phím + reduced-motion.
+9. `npm run lint`, `npm run typecheck`, `npm run build`. **Phải dừng dev server trước khi build.**
 
 ## Kiểm chứng
 - `npm run dev` → mở http://localhost:3000 trong trình duyệt tích hợp:
   - Chụp từng section ở bề rộng 1500px, đặt cạnh ảnh cắt tương ứng từ PDF để so bố cục, màu, khoảng cách.
   - Chụp lại ở 390px.
 - Thử `/es` ↔ `/en` bằng cờ; thử Tab/Enter/mũi tên trên carousel, stepper, tabs, accordion.
+- Hiệu ứng, ở 1440px và 390px:
+  - Mỗi màn hình có đúng một CTA chính nổi bật.
+  - Thanh CTA mobile hiện/ẩn đúng; menu đánh dấu đúng section.
+  - Không có hai thứ chuyển động cùng lúc.
+  - Reduced-motion không làm mất nội dung.
+- Lighthouse ở bề rộng mobile: không có layout shift do hiệu ứng (CLS ≈ 0).
 - `npm run build` thành công (sau khi dừng dev).
 - **Lưu ý:** máy còn rất ít RAM trống (~0,5 GB). Nên đóng bớt ứng dụng trước khi chạy dev/build.
 
@@ -139,4 +188,4 @@ src/content/                     types.ts, es.ts, en.ts, getContent(locale)
 - Ảnh 2–6 và 2–5 của hai stepper, cùng 3 tab postcosecha.
 - Danh sách cửa hàng.
 - Bản dịch EN.
-- Có commit/push lên `tbagri-web-black` hay không, và dùng nhánh nào.
+- Có dùng 2 hiệu ứng điểm nhấn (Intro, Digital) hay không.

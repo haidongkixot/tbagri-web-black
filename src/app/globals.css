@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/* Colours sampled from the design PDF (scripts/sample-colors.py) */
+@theme {
+  --color-navy: #01377b;
+  --color-navy-dark: #002a5f;
+  --color-green: #62bb47;
+  --color-green-dark: #4c9e35;
+  --color-green-deep: #35913a;
+  --color-green-pale: #cdebc5;
+  --color-sage: #daebc1;
+  --color-mint: #d9fdce;
+  --color-sky: #e6f7ff;
+  --color-ink: #1d2320;
+  --color-line: #c9cfcc;
+
+  --font-serif: var(--font-lora), Georgia, serif;
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
+
+  --radius-leaf: 4.5rem;
+  --radius-card: 1.5rem;
+
+  /* Motion tokens: hover in / out, press, panel, slide, image */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --m-slide: 240ms;
+  --m-image: 600ms;
+  --m-image-out: 400ms;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 700ms var(--ease-enter) both;
+  --animate-fade-up: fade-up 520ms var(--ease-enter) both;
+  --animate-settle: settle 1100ms var(--ease-enter) both;
+  --animate-fade: fade var(--m-panel) var(--ease-ui) both;
+
+  @keyframes rise {
+    from { transform: translateY(105%); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes fade-up {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes settle {
+    from { transform: scale(1.05); }
+    to { transform: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+html {
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One focus style everywhere: 2px green ring, 2px offset, no motion */
+:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 1150px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .title-serif {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-navy);
+    line-height: 1.15;
+    letter-spacing: 0.005em;
+  }
+
+  .title-sans {
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-navy);
+    line-height: 1.25;
+  }
+
+  /* Buttons: one primary style (green), one secondary (navy). Height >= 44px. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0.65rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      transform var(--m-out) var(--ease-ui),
+      background-color var(--m-out) var(--ease-ui);
+  }
+  .btn-primary {
+    background: var(--color-green);
+    color: #fff;
+  }
+  .btn-secondary {
+    background: var(--color-navy);
+    color: #fff;
+  }
+  .btn:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: var(--m-press);
+  }
+
+  /* Card lift and image zoom (only respond under the pointer) */
+  .m-card {
+    transition:
+      transform var(--m-out) var(--ease-ui),
+      box-shadow var(--m-out) var(--ease-ui);
+  }
+  .m-zoom img {
+    transition: transform var(--m-image-out) var(--ease-ui);
+  }
+
+  /* Link underline drawn left to right */
+  .m-link {
+    background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+    transition: background-size var(--m-out) var(--ease-ui);
+  }
+
+  .leaf-tr { border-radius: 0 var(--radius-leaf) 0 var(--radius-leaf); }
+  .leaf-tl { border-radius: var(--radius-leaf) 0 var(--radius-leaf) 0; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--color-green-dark);
+    transform: translateY(-1px);
+    transition-duration: var(--m-in);
+  }
+  .btn-secondary:hover {
+    background: var(--color-navy-dark);
+    transform: translateY(-1px);
+    transition-duration: var(--m-in);
+  }
+  .m-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgb(1 55 123 / 0.1);
+    transition-duration: var(--m-in);
+  }
+  .m-zoom:hover img {
+    transform: scale(1.03);
+    transition-duration: var(--m-image);
+  }
+  .m-link:hover {
+    background-size: 100% 1px;
+    transition-duration: var(--m-in);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:active {
+    transform: none;
+  }
+}
